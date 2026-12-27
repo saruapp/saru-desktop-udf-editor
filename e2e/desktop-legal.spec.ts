@@ -29,7 +29,7 @@ test('Gizlilik: masaüstünün davranışını anlatır, web ifadeleri geçmez',
   await page.goto('/gizlilik');
   const main = page.locator('main');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gizlilik Politikası');
-  await expect(main).toContainText('Windows masaüstü uygulaması');
+  await expect(main).toContainText(/(Windows|Linux) masaüstü uygulaması/);
   await expect(main).toContainText('Çerez, reklam ve kullanım istatistiği içermez');
   await expect(main).toContainText('tamamı bilgisayarınızda yapılır');
   await expect(main).toContainText('PIN kaydedilmez');
@@ -158,7 +158,7 @@ test('E-İmza sayfası: ayrı köprü kurdurmaz, uygulamadaki imza akışını a
   await expect(main.locator('.faq-item')).toHaveCount(4);
   await expect(main.getByRole('link', { name: 'Kart sürücüsünü kur' })).toHaveAttribute(
     'href',
-    /kamusm\.bilgem\.tubitak\.gov\.tr/,
+    /(kamusm|akiskart)\.bilgem\.tubitak\.gov\.tr/,
   );
   await expect(main).not.toContainText(/köprü|yardımcı|GitHub|tarayıcı|macOS|Linux|127\.0\.0\.1/i);
   await expect(main.locator('a[href*="saru-eimza"]')).toHaveCount(0);

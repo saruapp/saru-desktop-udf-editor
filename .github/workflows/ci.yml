@@ -86,7 +86,8 @@ jobs:
           npx playwright install --with-deps chromium
           (cd desktop/resources/udf-editor && npx next start -p 3102 > /dev/null 2>&1 &)
           timeout 60 sh -c 'until curl -sf -o /dev/null localhost:3102; do sleep 1; done'
-          npx playwright test desktop-linux desktop-version -g "masaüstü|sürücü|gizlilik"
+          npx playwright test desktop-linux desktop-legal
+          npx playwright test desktop-version -g "AK1|AK3"
         env:
           UDF_DESKTOP_APP_URL: http://localhost:3102
           UDF_DESKTOP_LINUX_APP_URL: http://localhost:3102
