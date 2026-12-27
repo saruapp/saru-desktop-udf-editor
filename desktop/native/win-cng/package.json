@@ -1,0 +1,8 @@
+{
+  "name": "win-cng",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows sertifika mağazası (CAPI) + CNG imza N-API eklentisi",
+  "main": "index.js",
+  "gypfile": true
+}

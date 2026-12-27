@@ -1,0 +1,31 @@
+# Microsoft Store (MSIX) — Partner Center kimliği doldurulana kadar placeholder.
+# Kullanım: npm --prefix desktop run package:store
+appId: tech.saruapp.udf-editor
+productName: UDF Editör
+npmRebuild: false
+directories:
+  buildResources: assets
+  output: release-store
+files:
+  - src/**/*
+  - native/win-cng/index.js
+  - native/win-cng/build/Release/win_cng.node
+  - package.json
+asarUnpack:
+  - native/win-cng/build/Release/*.node
+extraResources:
+  - from: resources/udf-editor
+    to: udf-editor
+  - from: resources/dictionaries
+    to: dictionaries
+win:
+  icon: src/icon.ico
+  target:
+    - msix
+msix:
+  identityName: REPLACE_WITH_PARTNER_CENTER_IDENTITY
+  publisher: CN=REPLACE_WITH_PARTNER_CENTER_PUBLISHER
+  publisherDisplayName: Saru
+  displayName: UDF Editör
+  applicationId: UdfEditor
+  createMsixupload: true

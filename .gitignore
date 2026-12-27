@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+*.log
+.env*
+.DS_Store
+
+# Testler
+test-results/
+playwright-report/
+.lighthouseci/
+
+# Masaüstü derlemesinin ürettikleri
+public/vendor/
+desktop/resources/
+desktop/release/
+desktop/release-store/
+desktop/native/win-cng/build/

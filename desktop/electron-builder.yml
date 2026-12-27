@@ -1,0 +1,33 @@
+appId: tech.saruapp.udf-editor
+productName: UDF Editör
+# win-cng N-API (8) önceden derlenmiş .node olarak paketlenir; rebuild gerekmez.
+npmRebuild: false
+directories:
+  buildResources: assets
+  output: release
+files:
+  - src/**/*
+  - native/win-cng/index.js
+  - native/win-cng/build/Release/win_cng.node
+  - package.json
+asarUnpack:
+  - native/win-cng/build/Release/*.node
+extraResources:
+  - from: resources/udf-editor
+    to: udf-editor
+  - from: resources/dictionaries
+    to: dictionaries
+win:
+  icon: src/icon.ico
+  target:
+    - nsis
+  artifactName: udf-editor-windows-x64.${ext}
+  # Yerel/CI'da imzasız build: rcedit/winCodeSign indirmesini atlar (symlink
+  # ayrıcalığı gerektirmez). İmzalı release'te true yapılabilir.
+  signAndEditExecutable: false
+# Yukarıdaki ayar exe'ye dokunmadığı için simgeyi bu kanca koyar.
+afterPack: scripts/set-exe-icon.cjs
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
