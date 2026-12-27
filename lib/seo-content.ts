@@ -6,7 +6,7 @@ import type {
   WebSite,
   WithContext,
 } from 'schema-dts';
-import { IS_DESKTOP_BUILD } from './desktop';
+import { IS_DESKTOP_BUILD, IS_LINUX_BUILD } from './desktop';
 import { SITE_URL, absoluteUrl } from './seo';
 
 interface FaqItem {
@@ -102,8 +102,9 @@ const DESKTOP_EIMZA_FAQ_ITEMS: FaqItem[] = [
   },
   {
     question: 'PIN kodumu hangi pencere sorar?',
-    answer:
-      'Kartınızın sürücüsüne göre Windows ya da UDF Editör sorar. İki durumda da PIN yalnız o imza için kullanılır ve kaydedilmez.',
+    answer: IS_LINUX_BUILD
+      ? 'UDF Editör’ün kendi penceresi sorar. PIN yalnız o imza için kullanılır ve kaydedilmez.'
+      : 'Kartınızın sürücüsüne göre Windows ya da UDF Editör sorar. İki durumda da PIN yalnız o imza için kullanılır ve kaydedilmez.',
   },
   {
     question: 'İmzaladığım belgede hangi bilgilerim görünür?',

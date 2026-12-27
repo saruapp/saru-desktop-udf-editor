@@ -1,0 +1,160 @@
+name: CI
+
+# Her push: testler ve deneme paketleri. main'de masaüstü sürümü yükseldiyse ayrıca yayın.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  plan:
+    # Aynı depodaki dalın push'u zaten koşuyor; katkı isteği yalnız çatallarda koşar.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        run: node desktop/scripts/release-plan.mjs
+
+  test:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y softhsm2 opensc
+      - run: npm ci
+      - run: npm --prefix desktop ci
+      - run: npm run lint
+      - run: node desktop/scripts/build-linux-signer.mjs
+      - run: npm --prefix desktop test
+      - run: npx playwright install --with-deps chromium
+      - name: Site tarayıcı testleri
+        run: |
+          npm run build
+          npx next start -p 3100 > site.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf -o /dev/null localhost:3100; do sleep 1; done'
+          npx playwright test app layout templates seo eimza signature desktop-version
+
+  linux:
+    needs: plan
+    # Eski glibc: paket Ubuntu 22.04 ve sonrasında çalışsın.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm --prefix desktop ci
+      - run: npm --prefix desktop run package:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            desktop/release/udf-editor-linux-x64.AppImage
+            desktop/release/udf-editor-linux-x64.deb
+          if-no-files-found: error
+      - name: Masaüstü metin ve çevrimdışı testleri
+        run: |
+          npx playwright install --with-deps chromium
+          (cd desktop/resources/udf-editor && npx next start -p 3102 > /dev/null 2>&1 &)
+          timeout 60 sh -c 'until curl -sf -o /dev/null localhost:3102; do sleep 1; done'
+          npx playwright test desktop-linux desktop-version -g "masaüstü|sürücü|gizlilik"
+        env:
+          UDF_DESKTOP_APP_URL: http://localhost:3102
+          UDF_DESKTOP_LINUX_APP_URL: http://localhost:3102
+
+  linux-smoke:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        # 24.04 kullanıcı ad alanlarını kısıtlar; korumalı alan (sandbox) hatası orada çıkar.
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y softhsm2 opensc xvfb libfuse2
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - name: .deb kurulur, açılır, yazar ve imzalar
+        run: |
+          sudo apt-get install -y ./udf-editor-linux-x64.deb
+          xvfb-run -a node desktop/test/smoke-linux.mjs /usr/bin/udf-editor
+          sudo apt-get remove -y saru-udf-editor
+          test ! -e /usr/bin/udf-editor
+      - name: AppImage açılır, yazar ve imzalar
+        run: |
+          chmod +x udf-editor-linux-x64.AppImage
+          xvfb-run -a node desktop/test/smoke-linux.mjs ./udf-editor-linux-x64.AppImage
+
+  windows:
+    needs: plan
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm --prefix desktop ci
+      - run: npm --prefix desktop test
+      - run: npm --prefix desktop run package:nsis
+
+  release:
+    needs: [plan, test, linux, linux-smoke, windows]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - name: GitHub sürümünü yayınla
+        run: >
+          gh release create "$TAG"
+          udf-editor-linux-x64.AppImage udf-editor-linux-x64.deb
+          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          --title "UDF Editör $VERSION" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}

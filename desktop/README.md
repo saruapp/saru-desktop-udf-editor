@@ -1,8 +1,9 @@
-# UDF Editör Masaüstü (Windows)
+# UDF Editör Masaüstü (Windows ve Linux)
 
 UDF Editör web uygulamasını (deponun kökü) Electron kabuğunda çalıştırır ve
 **Windows sertifika mağazası + CAPI/CNG** ile e-imza atar (UYAP Döküman Editörü
-davranışı). Ayrı `saru-eimza-bridge` kurulumu gerekmez.
+davranışı). Linux'ta kartı, kullanıcının kurduğu PKCS#11 sürücüsünden (ör. AKİS) okur.
+Ayrı `saru-eimza-bridge` kurulumu gerekmez.
 
 ## Mimari
 
@@ -30,6 +31,20 @@ npm run dev                        # web editörü (3100) ayrı terminalde
 npm --prefix desktop run dev    # Electron kabuğu (Next dev'i kendisi başlatır)
 ```
 
+## Linux
+
+- `src/linux-provider.cjs`: AKİS, TürkTrust, E-Tuğra, SafeNet ve OpenSC sürücülerini bilinen
+  yerlerinde arar (`src/linux-drivers.cjs`; `SARU_PKCS11_MODULE` ile ezilebilir), PIN'i
+  uygulamanın penceresinde sorar.
+- `scripts/build-linux-signer.mjs`: `pkcs11js`'i yamalayıp derler, editörün `node_modules`'una koyar.
+- `npm --prefix desktop run package:linux`: `release/udf-editor-linux-x64.AppImage` ve `.deb`.
+- `test/smoke-linux.mjs`: paketi açar, belge yazar, indirir ve SoftHSM ile imzalar.
+
+## Yayın
+
+`.github/workflows/ci.yml` her push'ta testleri koşar ve paketleri derler. `main`'de
+`desktop/package.json` sürümü yükseldiyse Linux paketlerini GitHub sürümü olarak yayınlar.
+
 ## Paketleme
 
 ```bash
@@ -45,6 +60,7 @@ npm --prefix desktop run package:store  # MSIX (electron-builder@27 alpha; Partn
   çıkmaz. OCR dil verisi npm'den, sözlük Electron sürüm sayfasından iner, SHA-256 ile
   doğrulanır ve `resources/offline-cache` altında saklanır.
 - `package.mjs`: native eklentiyi derler, editörü hazırlar, electron-builder'ı çalıştırır.
+- `after-pack.cjs`: Windows'ta `set-exe-icon.cjs`'i, Linux'ta korumalı alan (sandbox) başlatıcısını çalıştırır.
 - `set-exe-icon.cjs`: paketlenen exe'ye SARU simgesini (`src/icon.ico`) koyar. Store kutucukları
   `assets/appx` içindedir.
 - Yerel imzasız build'de `win.signAndEditExecutable: false` (winCodeSign 7z symlink

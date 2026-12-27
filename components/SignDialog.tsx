@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import type { LocalBridgeCertificate } from 'js-udf-tools/signature';
-import { isDesktopApp } from '@/lib/desktop';
+import { DRIVER_URL, IS_LINUX_BUILD, isDesktopApp } from '@/lib/desktop';
 
 const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:18725';
 const DEFAULT_RELEASES_URL = 'https://github.com/saruapp/saru-eimza-bridge/releases';
@@ -21,6 +21,16 @@ function localBridgeUrl(): string {
     process.env.NEXT_PUBLIC_UDF_LOCAL_SIGNER_URL?.trim() ??
     DEFAULT_BRIDGE_URL
   );
+}
+
+/** Linux'ta kart sürücüsü kurulu mu? Yanıt alınamazsa kurulu sayılır. */
+async function hasCardDriver(): Promise<boolean> {
+  try {
+    const response = await fetch(`${localBridgeUrl()}/health`);
+    return ((await response.json()) as { driver?: boolean }).driver !== false;
+  } catch {
+    return true;
+  }
 }
 
 /** Kullanıcının işletim sistemine göre GitHub Releases asset adı. */
@@ -56,6 +66,7 @@ export function SignDialog({ udf, onCancel, onSigned }: SignDialogProps) {
   const [certificates, setCertificates] = useState<LocalBridgeCertificate[]>([]);
   const [certificateId, setCertificateId] = useState('');
   const [desktop] = useState(() => isDesktopApp());
+  const [driverMissing, setDriverMissing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [signing, setSigning] = useState(false);
@@ -73,6 +84,7 @@ export function SignDialog({ udf, onCancel, onSigned }: SignDialogProps) {
     try {
       const { listLocalBridgeCertificates } = await import('js-udf-tools/signature');
       const list = await listLocalBridgeCertificates({ bridgeUrl: localBridgeUrl() });
+      setDriverMissing(IS_LINUX_BUILD && list.length === 0 && !(await hasCardDriver()));
       setCertificates(list);
       setCertificateId((current) =>
         current && list.some((item) => item.id === current)
@@ -138,10 +150,15 @@ export function SignDialog({ udf, onCancel, onSigned }: SignDialogProps) {
 
   const noCertificates = !loading && !loadError && certificates.length === 0;
   const showHelperLinks = Boolean(loadError) || noCertificates;
+  const linuxMessage = driverMissing
+    ? 'Kart sürücüsü bulunamadı. AKİS kartı kullanıyorsanız "AKİS sürücüsünü indir" bağlantısından kurup yeniden deneyin.'
+    : 'Takılı kart bulunamadı. Kartınızı takıp yeniden deneyin. Kart takılıysa kart okuyucu hizmetinin (pcscd) kurulu olduğuna bakın.';
   const helperMessage =
     loadError ??
     (noCertificates
-      ? desktop
+      ? IS_LINUX_BUILD
+        ? linuxMessage
+        : desktop
         ? 'Windows sertifika mağazasında veya kart sürücüsünde kullanılabilir imza sertifikası bulunamadı. Kartınızı takın; sürücü kurulu değilse "Sürücü kurulumu" bağlantısını kullanın.'
         : 'E-imza yardımcısı açık ancak takılı sertifika bulunamadı. USB token/kartınızı takıp tekrar deneyin.'
       : null);
@@ -156,7 +173,12 @@ export function SignDialog({ udf, onCancel, onSigned }: SignDialogProps) {
       >
         <h2>Belgeyi imzala</h2>
         <p className="sign-hint">
-          {desktop ? (
+          {IS_LINUX_BUILD ? (
+            <>
+              Belge, bilgisayarınıza takılı <strong>e-imza kartınızla</strong> imzalanır.
+              PIN&apos;i UDF Editör&apos;ün kendi penceresi sorar, kaydedilmez.
+            </>
+          ) : desktop ? (
             <>
               Belge, Windows sertifika mağazasındaki <strong>e-imza sertifikanızla</strong>{' '}
               imzalanır (UYAP Döküman Editörü gibi). PIN&apos;i Windows&apos;un kendi penceresi
@@ -211,7 +233,9 @@ export function SignDialog({ udf, onCancel, onSigned }: SignDialogProps) {
 
         {signing && (
           <p className="sign-hint" role="status">
-            {desktop
+            {IS_LINUX_BUILD
+              ? 'PIN penceresinde onay bekleniyor…'
+              : desktop
               ? 'Windows PIN penceresinde onay bekleniyor…'
               : 'İmza yardımcısının penceresinde PIN onayı bekleniyor…'}
           </p>
@@ -236,11 +260,11 @@ export function SignDialog({ udf, onCancel, onSigned }: SignDialogProps) {
             {desktop && (
               <a
                 className="sign-helper-link"
-                href="https://kamusm.bilgem.tubitak.gov.tr/islemler/surucu_yukleme_servisi/"
+                href={DRIVER_URL}
                 target="_blank"
                 rel="noreferrer"
               >
-                Sürücü kurulumu
+                {IS_LINUX_BUILD ? 'AKİS sürücüsünü indir' : 'Sürücü kurulumu'}
               </a>
             )}
             {!desktop && (

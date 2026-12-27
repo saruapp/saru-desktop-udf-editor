@@ -10,6 +10,7 @@ const {
 } = require('electron');
 const { spawn } = require('node:child_process');
 const { existsSync } = require('node:fs');
+const { createRequire } = require('node:module');
 const net = require('node:net');
 const path = require('node:path');
 
@@ -19,6 +20,7 @@ const {
   createBridgeServer,
 } = require('./bridge-server.cjs');
 const { createDesktopProvider } = require('./bridge-provider.cjs');
+const { createLinuxProvider } = require('./linux-provider.cjs');
 const { installSpellcheckDictionary, useSpellcheckDictionary } = require('./spellcheck.cjs');
 const { findPkcs11Module } = require('./pkcs11-module.cjs');
 const { loadWinCngNative } = require('./win-cng-provider.cjs');
@@ -30,7 +32,7 @@ let bridgeUrl = '';
 let pendingPin = null;
 let quitting = false;
 const PROMPT_TIMEOUT_MS = 120_000;
-const APP_ICON = path.join(__dirname, 'icon.ico');
+const APP_ICON = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -166,6 +168,7 @@ async function startEditor() {
         NODE_ENV: 'development',
         NEXT_PUBLIC_IS_DESKTOP: '1',
         NEXT_PUBLIC_DESKTOP_VERSION: app.getVersion(),
+        NEXT_PUBLIC_DESKTOP_PLATFORM: process.platform,
         NEXT_TELEMETRY_DISABLED: '1',
       },
       stdio: 'inherit',
@@ -207,10 +210,26 @@ async function startEditor() {
   return { url: `http://${DEFAULT_HOST}:${port}`, port };
 }
 
+function createProvider() {
+  if (process.platform === 'linux') {
+    // js-udf-tools ve pkcs11js editörün kendi node_modules klasöründedir.
+    const editorRequire = createRequire(
+      path.join(app.isPackaged ? editorAppDir() : devEditorDir(), 'package.json'),
+    );
+    return createLinuxProvider({
+      loadSigner: async () => editorRequire('js-udf-tools/signature-node'),
+      promptPin,
+    });
+  }
+  return createDesktopProvider({
+    native: loadWinCngNative(),
+    pkcs11Module: findPkcs11Module(),
+    promptPin,
+  });
+}
+
 async function startBridge(version, editorPort) {
-  const native = loadWinCngNative();
-  const pkcs11Module = findPkcs11Module();
-  const provider = createDesktopProvider({ native, pkcs11Module, promptPin });
+  const provider = createProvider();
   const port = Number(process.env.SARU_BRIDGE_PORT || DEFAULT_PORT);
   const extraOrigins = (process.env.SARU_BRIDGE_ALLOWED_ORIGINS || '')
     .split(',')
@@ -281,6 +300,22 @@ function createWindow(url) {
   ensureWindowShown(mainWindow);
   mainWindow.on('closed', () => {
     mainWindow = null;
+  });
+  // Sayfa kaydedilmemiş belge yüzünden kapanmayı durdurursa Electron hiçbir şey göstermez;
+  // pencere kapanmıyormuş gibi olur. Soruyu burada sorarız.
+  mainWindow.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: 'warning',
+      title: 'UDF Editör',
+      message: 'İndirilmemiş değişiklikler var.',
+      detail: 'Kapatırsanız bu değişiklikler kaybolur.',
+      buttons: ['Vazgeç', 'Kapat'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (choice === 1) event.preventDefault();
+    else quitting = false;
   });
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target)) void shell.openExternal(target);
@@ -354,6 +389,10 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     quitting = true;
+  });
+
+  // Kapanış kesinleşince; kullanıcı vazgeçerse sunucu ve köprü çalışmaya devam eder.
+  app.on('will-quit', () => {
     if (editorServer) {
       try {
         editorServer.kill();

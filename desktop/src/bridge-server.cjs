@@ -45,7 +45,7 @@ function readBody(request) {
 /**
  * Masaüstü editörünün yerel imza köprüsü (eimza-bridge HTTP sözleşmesiyle aynı).
  *
- * - `GET /health` → `{ ok, name, version, provider }`
+ * - `GET /health` → `{ ok, name, version, provider, driver? }` (`driver`: kart sürücüsü kurulu mu, Linux)
  * - `GET /certificates` → `{ certificates: [{ id, subject?, serialNumber?, certificate }] }`
  * - `POST /sign` `{ certificateId, hashAlgorithm, data }` → `{ signature }`
  *
@@ -103,7 +103,13 @@ function createBridgeServer({
         json(
           response,
           200,
-          { ok: true, name: BRIDGE_NAME, version, provider: provider.name },
+          {
+            ok: true,
+            name: BRIDGE_NAME,
+            version,
+            provider: provider.name,
+            ...(provider.hasDriver ? { driver: provider.hasDriver() } : {}),
+          },
           requestOrigin,
         );
         return;

@@ -1,0 +1,8 @@
+{
+  "name": "@saru/udf-editor-pkcs11",
+  "private": true,
+  "description": "Linux'ta kart sürücüsüne erişen pkcs11js; build-linux-signer.mjs derler ve editörün node_modules klasörüne koyar",
+  "dependencies": {
+    "pkcs11js": "2.1.7"
+  }
+}

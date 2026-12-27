@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const isWin = process.platform === 'win32';
-const target = (process.argv[2] || 'nsis').toLowerCase();
-if (!['nsis', 'msix'].includes(target)) {
-  console.error('[package] Hedef nsis veya msix olmalı.');
+const target = (process.argv[2] || (process.platform === 'linux' ? 'linux' : 'nsis')).toLowerCase();
+if (!['nsis', 'msix', 'linux'].includes(target)) {
+  console.error('[package] Hedef nsis, msix veya linux olmalı.');
   process.exit(1);
 }
 
@@ -48,6 +48,17 @@ if (target === 'msix') {
     ],
     { shell: isWin },
   );
+} else if (target === 'linux') {
+  run('npx', [
+    '--no-install',
+    'electron-builder',
+    '--linux',
+    'AppImage',
+    'deb',
+    '--x64',
+    '--publish',
+    'never',
+  ]);
 } else {
   run('npx', ['--no-install', 'electron-builder', '--win', 'nsis', '--publish', 'never'], {
     shell: isWin,

@@ -1,8 +1,9 @@
 {
   "name": "@saru/udf-editor-desktop",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
-  "description": "UDF Editör — Windows masaüstü uygulaması (CAPI/CNG imza, Microsoft Store/MSIX hazırlığı)",
+  "description": "UDF Editör — Windows ve Linux masaüstü uygulaması",
+  "homepage": "https://editor.saruapp.tech",
   "author": "Saru <destek@saruapp.tech>",
   "main": "src/main.cjs",
   "scripts": {
@@ -12,6 +13,7 @@
     "test": "node --test test/*.test.mjs",
     "package": "node scripts/package.mjs",
     "package:nsis": "node scripts/package.mjs nsis",
+    "package:linux": "node scripts/package.mjs linux",
     "package:store": "node scripts/package.mjs msix"
   },
   "devDependencies": {

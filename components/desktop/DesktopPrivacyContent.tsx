@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { IS_LINUX_BUILD } from '@/lib/desktop';
 
 /**
  * Masaüstü uygulamasının Gizlilik Politikası (docs/UDF_EDITOR.md §13).
@@ -13,8 +14,8 @@ export function DesktopPrivacyContent() {
       <p className="legal-meta">Son güncelleme: 26.12.2026</p>
 
       <p>
-        Bu politika, UDF Editör’ün Windows masaüstü uygulaması içindir. Uygulama
-        ücretsizdir ve üyelik istemez. Çerez, reklam ve kullanım istatistiği
+        Bu politika, UDF Editör’ün {IS_LINUX_BUILD ? 'Linux' : 'Windows'} masaüstü
+        uygulaması içindir. Uygulama ücretsizdir ve üyelik istemez. Çerez, reklam ve kullanım istatistiği
         içermez.
       </p>
 

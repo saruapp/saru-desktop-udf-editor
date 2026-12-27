@@ -25,7 +25,7 @@ test('kurulum, Store paketi ve pencere SARU simgesini kullanır', () => {
     assert.match(read(file), /^ {2}icon: src\/icon\.ico$/m, file);
     assert.match(read(file), /^ {2}buildResources: assets$/m, file);
   }
-  assert.match(read('electron-builder.yml'), /^afterPack: scripts\/set-exe-icon\.cjs$/m);
+  assert.match(read('electron-builder.yml'), /^afterPack: scripts\/after-pack\.cjs$/m);
   assert.equal(read('src/main.cjs').match(/^\s+icon: APP_ICON,$/gm)?.length, 2);
 });
 

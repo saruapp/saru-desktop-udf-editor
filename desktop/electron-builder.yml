@@ -2,6 +2,8 @@ appId: tech.saruapp.udf-editor
 productName: UDF Editör
 # win-cng N-API (8) önceden derlenmiş .node olarak paketlenir; rebuild gerekmez.
 npmRebuild: false
+# Yayını CI yapar; uygulama güncelleme sormaz (§19.4), güncelleme dosyaları üretilmez.
+publish: null
 directories:
   buildResources: assets
   output: release
@@ -25,8 +27,26 @@ win:
   # Yerel/CI'da imzasız build: rcedit/winCodeSign indirmesini atlar (symlink
   # ayrıcalığı gerektirmez). İmzalı release'te true yapılabilir.
   signAndEditExecutable: false
-# Yukarıdaki ayar exe'ye dokunmadığı için simgeyi bu kanca koyar.
-afterPack: scripts/set-exe-icon.cjs
+# Windows: exe simgesi. Linux: korumalı alan (sandbox) başlatıcısı.
+afterPack: scripts/after-pack.cjs
+linux:
+  target:
+    - AppImage
+    - deb
+  # Sabit adlar: releases/latest/download linkleri değişmesin.
+  artifactName: udf-editor-linux-x64.${ext}
+  executableName: udf-editor
+  icon: assets/linux
+  category: Office
+  maintainer: Saru <destek@saruapp.tech>
+  synopsis: UDF belgelerini açma, düzenleme ve e-imzalama
+deb:
+  packageName: saru-udf-editor
+  afterInstall: scripts/deb-after-install.sh
+  afterRemove: scripts/deb-after-remove.sh
+  # Kart okuyucu hizmeti; olmadan da kurulur, e-imza için gerekir.
+  recommends:
+    - pcscd
 nsis:
   oneClick: false
   perMachine: false

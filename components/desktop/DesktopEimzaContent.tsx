@@ -1,7 +1,6 @@
 import Link from 'next/link';
+import { DRIVER_URL, IS_LINUX_BUILD } from '@/lib/desktop';
 import { EIMZA_FAQ_ITEMS } from '@/lib/seo-content';
-
-const DRIVER_URL = 'https://kamusm.bilgem.tubitak.gov.tr/islemler/surucu_yukleme_servisi/';
 
 /**
  * Masaüstü uygulamasının e-imza rehberi (docs/UDF_EDITOR.md §13).
@@ -59,7 +58,7 @@ export function DesktopEimzaContent() {
           Kartın takılı olduğunu kontrol edip <strong>Tekrar dene</strong>{' '}
           düğmesine basın. Yine görünmüyorsa kart sürücüsü kurulu olmayabilir;{' '}
           <a href={DRIVER_URL} target="_blank" rel="noreferrer">
-            Kamu SM sürücü yükleme sayfasından
+            {IS_LINUX_BUILD ? 'AKİS indirme sayfasından' : 'Kamu SM sürücü yükleme sayfasından'}
           </a>{' '}
           kurup uygulamayı yeniden açın. Kartınızı başka bir kurumdan aldıysanız o
           kurumun sürücüsünü kurun.

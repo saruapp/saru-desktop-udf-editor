@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildLinuxSigner } from './build-linux-signer.mjs';
 import { prepareDictionary, prepareEditorVendor } from './offline-assets.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -34,6 +35,7 @@ if (process.env.SARU_SKIP_NEXT_BUILD !== '1') {
     ...process.env,
     NEXT_PUBLIC_IS_DESKTOP: '1',
     NEXT_PUBLIC_DESKTOP_VERSION: desktopPkg.version,
+    NEXT_PUBLIC_DESKTOP_PLATFORM: process.platform,
   };
   delete env.UDF_EDITOR_STANDALONE;
   run('npm', ['run', 'build'], { cwd: editorDir, env });
@@ -77,4 +79,8 @@ for (const name of ['package.json', 'package-lock.json']) {
 }
 console.log('[prepare-editor] üretim bağımlılıkları kuruluyor (npm ci --omit=dev)…');
 run('npm', ['ci', '--omit=dev', '--no-audit', '--no-fund'], { cwd: dest });
+if (process.platform === 'linux') {
+  console.log("[prepare-editor] Linux imza eklentisi (pkcs11js) derleniyor…");
+  buildLinuxSigner(dest);
+}
 console.log(`[prepare-editor] hazır: ${dest}`);
