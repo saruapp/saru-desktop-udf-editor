@@ -22,6 +22,7 @@ const {
 const { createDesktopProvider } = require('./bridge-provider.cjs');
 const { createLinuxProvider } = require('./linux-provider.cjs');
 const { installSpellcheckDictionary, useSpellcheckDictionary } = require('./spellcheck.cjs');
+const { createPdfPrinter } = require('./pdf-printer.cjs');
 const { findPkcs11Module } = require('./pkcs11-module.cjs');
 const { loadWinCngNative } = require('./win-cng-provider.cjs');
 
@@ -31,6 +32,7 @@ let bridgeServer = null;
 let bridgeUrl = '';
 let pendingPin = null;
 let quitting = false;
+const pdfPrinter = createPdfPrinter({ BrowserWindow, session });
 const PROMPT_TIMEOUT_MS = 120_000;
 const APP_ICON = path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 
@@ -191,11 +193,13 @@ async function startEditor() {
           NODE_ENV: 'production',
           NEXT_PUBLIC_IS_DESKTOP: '1',
           NEXT_TELEMETRY_DISABLED: '1',
+          UDF_DESKTOP_PDF: '1',
         },
-        stdio: 'ignore',
+        stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
         windowsHide: true,
       },
     );
+    pdfPrinter.attach(editorServer);
   }
   const child = editorServer;
   child.once('exit', (code) => {
@@ -300,6 +304,7 @@ function createWindow(url) {
   ensureWindowShown(mainWindow);
   mainWindow.on('closed', () => {
     mainWindow = null;
+    pdfPrinter.closeAll();
   });
   // Sayfa kaydedilmemiş belge yüzünden kapanmayı durdurursa Electron hiçbir şey göstermez;
   // pencere kapanmıyormuş gibi olur. Soruyu burada sorarız.

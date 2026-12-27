@@ -1,6 +1,6 @@
 {
   "name": "@saru/udf-editor-desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "UDF Editör — Windows ve Linux masaüstü uygulaması",
   "homepage": "https://editor.saruapp.tech",

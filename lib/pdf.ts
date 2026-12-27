@@ -1,16 +1,20 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import type { Browser } from 'puppeteer-core';
 import { injectTabStopScript } from 'js-udf-tools/browser';
 
 /**
- * HTML → PDF (Puppeteer / Chromium) — tek instance havuzu.
+ * HTML → PDF (Chromium).
+ *
+ * Masaüstü paketinde uygulamanın kendi Chromium'u kullanılır (`printWithDesktop`);
+ * bilgisayarda Chrome ya da Edge aranmaz. Sunucuda Puppeteer, tek instance havuzu:
  *
  * Chromium ilk PDF isteğinde lazy başlatılır ve işler arasında **yeniden
  * kullanılır**; her iş kendi `page`'ini açar ve `finally`'de kapatır. Boşta
  * `UDF_CHROMIUM_IDLE_MS` (varsayılan 60000) sonra tarayıcı kapanır; sonraki
  * işte yeniden açılır.
  *
- * Yerelde `PUPPETEER_EXECUTABLE_PATH` veya yaygın Chrome/Edge yolları kullanılır;
+ * Geliştirirken `PUPPETEER_EXECUTABLE_PATH` veya yaygın Chrome yolları kullanılır;
  * sunucuda bu yol ortam değişkeniyle verilir. Chromium yoksa uç 501 döner.
  */
 function chromiumPath(): string | null {
@@ -23,10 +27,6 @@ function chromiumPath(): string | null {
     '/usr/bin/chromium-browser',
     '/usr/bin/google-chrome',
     '/snap/bin/chromium',
-    // Chrome yoksa Windows'ta hazır gelen Edge.
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-    '/usr/bin/microsoft-edge',
   ];
   return candidates.find((path) => existsSync(path)) ?? null;
 }
@@ -116,13 +116,7 @@ async function acquireBrowser(state: ChromiumPool): Promise<Browser> {
     .launch({
       executablePath,
       headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-dev-shm-usage',
-        // __COMPAT_LAYER varken Edge kendini yeniden başlatır; ilk süreç kapanınca
-        // puppeteer tarayıcı açılmadı sanır. Bu bayrak yeniden başlatmayı önler.
-        '--edge-skip-compat-layer-relaunch',
-      ],
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
     })
     .then((browser) => {
       state.browser = browser;
@@ -139,11 +133,50 @@ async function acquireBrowser(state: ChromiumPool): Promise<Browser> {
   return state.launching;
 }
 
+interface DesktopPdfResult {
+  type?: string;
+  id?: string;
+  pdf?: string;
+  error?: string;
+}
+
+/** Masaüstü ana sürecine (desktop/src/pdf-printer.cjs) yazdırtır. */
+function printWithDesktop(html: string, signal?: AbortSignal): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const id = randomUUID();
+    const finish = (action: () => void) => {
+      process.off('message', onMessage);
+      process.off('disconnect', onDisconnect);
+      signal?.removeEventListener('abort', onAbort);
+      action();
+    };
+    const onMessage = (message: DesktopPdfResult) => {
+      if (message?.type !== 'udf-pdf-result' || message.id !== id) return;
+      const { pdf, error } = message;
+      finish(() =>
+        pdf ? resolve(Buffer.from(pdf, 'base64')) : reject(new Error(error ?? 'PDF oluşturulamadı.')),
+      );
+    };
+    const onDisconnect = () => finish(() => reject(new Error('Uygulama kapandı.')));
+    const onAbort = () => {
+      process.send?.({ type: 'udf-pdf-cancel', id });
+      finish(() => reject(new Error('Dönüştürme iptal edildi.')));
+    };
+    process.on('message', onMessage);
+    process.on('disconnect', onDisconnect);
+    signal?.addEventListener('abort', onAbort, { once: true });
+    process.send?.({ type: 'udf-pdf', id, html });
+  });
+}
+
 export async function renderPdf(
   html: string,
   signal?: AbortSignal,
 ): Promise<Buffer> {
   if (signal?.aborted) throw new Error('Dönüştürme iptal edildi.');
+  if (process.env.UDF_DESKTOP_PDF === '1' && process.connected) {
+    return printWithDesktop(injectTabStopScript(html), signal);
+  }
   const executablePath = chromiumPath();
   if (!executablePath) {
     throw new PdfUnavailableError(

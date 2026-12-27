@@ -115,12 +115,14 @@ jobs:
         run: |
           sudo apt-get install -y ./udf-editor-linux-x64.deb
           xvfb-run -a node desktop/test/smoke-linux.mjs /usr/bin/udf-editor
+          xvfb-run -a node desktop/test/smoke-pdf.mjs /usr/bin/udf-editor
           sudo apt-get remove -y saru-udf-editor
           test ! -e /usr/bin/udf-editor
       - name: AppImage açılır, yazar ve imzalar
         run: |
           chmod +x udf-editor-linux-x64.AppImage
           xvfb-run -a node desktop/test/smoke-linux.mjs ./udf-editor-linux-x64.AppImage
+          xvfb-run -a node desktop/test/smoke-pdf.mjs ./udf-editor-linux-x64.AppImage
 
   windows:
     needs: plan
@@ -138,8 +140,9 @@ jobs:
       - run: npm --prefix desktop ci
       - run: npm --prefix desktop test
       - run: npm --prefix desktop run package:store
-      - name: Edge ile PDF
-        run: node desktop/test/smoke-pdf.mjs desktop/release-store/win-unpacked/resources/udf-editor "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+      - name: Uygulama PDF üretir
+        shell: bash
+        run: node desktop/test/smoke-pdf.mjs "desktop/release-store/win-unpacked/UDF Editör.exe"
       # İlk Store yayını Partner Center'dan elle yüklenir (§19.5).
       - uses: actions/upload-artifact@v4
         with:
