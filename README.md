@@ -12,7 +12,7 @@ Belge motoru ayrı paketlerdedir: [udf-editor](https://github.com/saruapp/udf-ed
 
 ## İndirme
 
-Linux bağlantıları ilk sürümle birlikte çalışmaya başlayacak:
+Linux (Ubuntu 22.04 ve sonrası, 64 bit):
 
 - [AppImage](https://github.com/saruapp/saru-desktop-udf-editor/releases/latest/download/udf-editor-linux-x64.AppImage)
 - [.deb](https://github.com/saruapp/saru-desktop-udf-editor/releases/latest/download/udf-editor-linux-x64.deb)
@@ -42,7 +42,8 @@ npm run test:e2e               # tarayıcı testleri; site çalışıyor olmalı
 ## Windows paketi
 
 ```bash
-npm --prefix desktop run package:nsis
+npm --prefix desktop run package:nsis    # kurulum dosyası
+npm --prefix desktop run package:store   # Microsoft Store paketi
 ```
 
 Visual Studio Build Tools (C++) gerekir. Paket `desktop/release` klasörüne çıkar.

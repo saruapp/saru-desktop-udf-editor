@@ -50,7 +50,7 @@ npm --prefix desktop run dev    # Electron kabuğu (Next dev'i kendisi başlatı
 ```bash
 npm --prefix desktop run build:native   # win-cng (VS Build Tools + node-gyp 13)
 npm --prefix desktop run package:nsis   # release/udf-editor-windows-x64.exe
-npm --prefix desktop run package:store  # MSIX (electron-builder@27 alpha; Partner Center alanları doldurulmalı)
+npm --prefix desktop run package:store  # Store paketi (imzasız; Store kendisi imzalar)
 ```
 
 - `prepare-editor.mjs`: `next build` (üretim) → `.next`, `public`, `next.config.mjs` ve
@@ -64,7 +64,8 @@ npm --prefix desktop run package:store  # MSIX (electron-builder@27 alpha; Partn
 - `set-exe-icon.cjs`: paketlenen exe'ye SARU simgesini (`src/icon.ico`) koyar. Store kutucukları
   `assets/appx` içindedir.
 - Yerel imzasız build'de `win.signAndEditExecutable: false` (winCodeSign 7z symlink
-  ayrıcalığı gerektirmez). Store kimliği `electron-builder.store.yml` içinde placeholder.
+  ayrıcalığı gerektirmez). Store kimliği
+  `electron-builder.store.yml` içindedir. Store, ilk bölümü 0 olan sürümü kabul etmez.
 
 ## E-imza yolu (öncelik sırası)
 

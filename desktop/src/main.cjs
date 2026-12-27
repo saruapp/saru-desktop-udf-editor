@@ -349,7 +349,8 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    app.setAppUserModelId('tech.saruapp.udf-editor');
+    // Store paketinde kimliği Windows verir; elle konan ad görev çubuğu simgesini ayırır.
+    if (!process.windowsStore) app.setAppUserModelId('tech.saruapp.udf-editor');
     useSpellcheckDictionary(session.defaultSession, spellcheckReady);
     quitting = false;
     ipcMain.on('pin-submit', (event, pin) => {

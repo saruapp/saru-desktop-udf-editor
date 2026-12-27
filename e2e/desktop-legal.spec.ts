@@ -78,6 +78,7 @@ test('çerez paneli, çerez düğmesi ve Umami betiği yoktur; alt menü bağlan
   const footer = page.locator('.site-footer');
   await expect(footer.locator('a[href="/kvkk"]')).toBeVisible();
   await expect(footer.locator('a[href="/gizlilik"]')).toBeVisible();
+  await expect(footer).not.toContainText('tarayıcı');
   // Tema düğmesinin çalışması istemci kodunun bağlandığını gösterir.
   const before = await page.locator('html').getAttribute('data-theme');
   await expect(async () => {

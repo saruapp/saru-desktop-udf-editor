@@ -33,34 +33,9 @@ if (process.platform === 'win32') {
 
 run(process.execPath, [join(scriptsDir, 'prepare-editor.mjs')]);
 
-if (target === 'msix') {
-  run(
-    'npx',
-    [
-      '--yes',
-      'electron-builder@27.0.0-alpha.18',
-      '--win',
-      'msix',
-      '--publish',
-      'never',
-      '--config',
-      'electron-builder.store.yml',
-    ],
-    { shell: isWin },
-  );
-} else if (target === 'linux') {
-  run('npx', [
-    '--no-install',
-    'electron-builder',
-    '--linux',
-    'AppImage',
-    'deb',
-    '--x64',
-    '--publish',
-    'never',
-  ]);
-} else {
-  run('npx', ['--no-install', 'electron-builder', '--win', 'nsis', '--publish', 'never'], {
-    shell: isWin,
-  });
-}
+const args = {
+  nsis: ['--win', 'nsis'],
+  msix: ['--win', 'appx', '--config', 'electron-builder.store.yml'],
+  linux: ['--linux', 'AppImage', 'deb', '--x64'],
+}[target];
+run('npx', ['--no-install', 'electron-builder', ...args, '--publish', 'never'], { shell: isWin });

@@ -1,8 +1,11 @@
-# Microsoft Store (MSIX) — Partner Center kimliği doldurulana kadar placeholder.
+# Microsoft Store (MSIX) — kimlik değerleri Partner Center'dan birebir alındı
+# (Store ID 9NG426NHKDKS; "Editr" yazımı Microsoft'un verdiği addır, düzeltilmez).
+# Paket imzasızdır; Store yükleme sırasında kendisi imzalar.
 # Kullanım: npm --prefix desktop run package:store
 appId: tech.saruapp.udf-editor
 productName: UDF Editör
 npmRebuild: false
+publish: null
 directories:
   buildResources: assets
   output: release-store
@@ -18,14 +21,27 @@ extraResources:
     to: udf-editor
   - from: resources/dictionaries
     to: dictionaries
+extraMetadata:
+  # Store kullanıcısının gördüğü paket açıklaması.
+  description: UYAP UDF belgelerini açın, düzenleyin, dönüştürün ve e-imza ile imzalayın.
 win:
   icon: src/icon.ico
   target:
-    - msix
-msix:
-  identityName: REPLACE_WITH_PARTNER_CENTER_IDENTITY
-  publisher: CN=REPLACE_WITH_PARTNER_CENTER_PUBLISHER
-  publisherDisplayName: Saru
-  displayName: UDF Editör
+    - target: appx
+      arch:
+        - x64
+  signAndEditExecutable: false
+afterPack: scripts/after-pack.cjs
+# electron-builder 25'in Store hedefi "appx" adını taşır; biçim MSIX ile aynıdır.
+appx:
+  artifactName: udf-editor-store-x64.msix
+  identityName: Saruapp.SaruUDFEditr
+  publisher: CN=0662125C-C775-4980-96C9-2AC499B68664
+  publisherDisplayName: Saruapp
+  displayName: Saru UDF Editör
   applicationId: UdfEditor
-  createMsixupload: true
+  languages:
+    - tr-TR
+  backgroundColor: transparent
+  minVersion: 10.0.17763.0
+  maxVersionTested: 10.0.26100.0

@@ -136,7 +136,13 @@ jobs:
       - run: npm ci
       - run: npm --prefix desktop ci
       - run: npm --prefix desktop test
-      - run: npm --prefix desktop run package:nsis
+      - run: npm --prefix desktop run package:store
+      # İlk Store yayını Partner Center'dan elle yüklenir (§19.5).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store
+          path: desktop/release-store/udf-editor-store-x64.msix
+          if-no-files-found: error
 
   release:
     needs: [plan, test, linux, linux-smoke, windows]

@@ -1,5 +1,6 @@
 'use client';
 
+import { IS_DESKTOP_BUILD } from '@/lib/desktop';
 import { useRef, useState } from 'react';
 import { ConvertProgressOverlay } from '@/components/ConvertProgressOverlay';
 import { track } from '@/lib/analytics';
@@ -122,9 +123,9 @@ export function ConvertClient() {
   const isDocx = source === 'docx';
   const isLocal = source !== 'udf';
   const subtitle = isPdf
-    ? 'PDF dosyalarını doğrudan UDF’e çevirin (tarayıcıda çalışır; taranmış belgeler için OCR).'
+    ? `PDF dosyalarını doğrudan UDF’e çevirin (${IS_DESKTOP_BUILD ? 'bilgisayarınızda' : 'tarayıcıda'} çalışır; taranmış belgeler için OCR).`
     : isDocx
-      ? 'DOCX dosyalarını doğrudan UDF’e çevirin (tarayıcıda çalışır; kalın/italik, tab durakları ve tablolar korunur).'
+      ? `DOCX dosyalarını doğrudan UDF’e çevirin (${IS_DESKTOP_BUILD ? 'bilgisayarınızda' : 'tarayıcıda'} çalışır; kalın/italik, tab durakları ve tablolar korunur).`
       : 'Birden çok .udf dosyasını PDF, DOCX veya UDF olarak dönüştürüp tek ZIP hâlinde indirin.';
   const accept = isPdf
     ? '.pdf,application/pdf'

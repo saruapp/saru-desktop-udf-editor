@@ -10,7 +10,7 @@ import { injectTabStopScript } from 'js-udf-tools/browser';
  * `UDF_CHROMIUM_IDLE_MS` (varsayılan 60000) sonra tarayıcı kapanır; sonraki
  * işte yeniden açılır.
  *
- * Yerelde `PUPPETEER_EXECUTABLE_PATH` veya yaygın Chrome yolları kullanılır;
+ * Yerelde `PUPPETEER_EXECUTABLE_PATH` veya yaygın Chrome/Edge yolları kullanılır;
  * sunucuda bu yol ortam değişkeniyle verilir. Chromium yoksa uç 501 döner.
  */
 function chromiumPath(): string | null {
@@ -22,6 +22,11 @@ function chromiumPath(): string | null {
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
     '/usr/bin/google-chrome',
+    '/snap/bin/chromium',
+    // Chrome yoksa Windows'ta hazır gelen Edge.
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    '/usr/bin/microsoft-edge',
   ];
   return candidates.find((path) => existsSync(path)) ?? null;
 }
