@@ -116,7 +116,13 @@ async function acquireBrowser(state: ChromiumPool): Promise<Browser> {
     .launch({
       executablePath,
       headless: true,
-      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+      args: [
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        // __COMPAT_LAYER varken Edge kendini yeniden başlatır; ilk süreç kapanınca
+        // puppeteer tarayıcı açılmadı sanır. Bu bayrak yeniden başlatmayı önler.
+        '--edge-skip-compat-layer-relaunch',
+      ],
     })
     .then((browser) => {
       state.browser = browser;

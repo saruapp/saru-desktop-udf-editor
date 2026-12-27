@@ -138,6 +138,8 @@ jobs:
       - run: npm --prefix desktop ci
       - run: npm --prefix desktop test
       - run: npm --prefix desktop run package:store
+      - name: Edge ile PDF
+        run: node desktop/test/smoke-pdf.mjs desktop/release-store/win-unpacked/resources/udf-editor "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
       # İlk Store yayını Partner Center'dan elle yüklenir (§19.5).
       - uses: actions/upload-artifact@v4
         with:
