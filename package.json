@@ -17,7 +17,7 @@
   "dependencies": {
     "@turbodocx/html-to-docx": "^1.24.0",
     "asn1js": "^3.0.6",
-    "js-udf-tools": "0.12.17",
+    "js-udf-tools": "0.12.19",
     "jszip": "^3.10.1",
     "next": "^15.1.6",
     "pdfjs-dist": "^3.11.174",
@@ -26,7 +26,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tesseract.js": "^5.1.1",
-    "udf-editor": "0.7.12"
+    "udf-editor": "0.7.14"
   },
   "devDependencies": {
     "@playwright/test": "~1.64.1",
