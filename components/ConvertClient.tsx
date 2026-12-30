@@ -1,7 +1,7 @@
 'use client';
 
 import { IS_DESKTOP_BUILD } from '@/lib/desktop';
-import { useRef, useState } from 'react';
+import { useRef, useState, type DragEvent } from 'react';
 import { ConvertProgressOverlay } from '@/components/ConvertProgressOverlay';
 import { track } from '@/lib/analytics';
 import { downloadBlob } from '@/lib/job-client';
@@ -31,6 +31,8 @@ export function ConvertClient() {
   const [ocrEnabled, setOcrEnabled] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [dropActive, setDropActive] = useState(false);
+  const dragDepth = useRef(0);
   const { overlay, runServer, runClient, cancel, closeOverlay } =
     useJobConversion();
   const locked = Boolean(overlay);
@@ -143,13 +145,67 @@ export function ConvertClient() {
       ? 'DOCX Dosyaları Seç'
       : 'UDF Dosyaları Seç';
 
+  /** Sürükle-bırak: kaynağa uyan dosyalar listeye eklenir (SPEC §9.85). */
+  const sourceExt = isPdf ? '.pdf' : isDocx ? '.docx' : '.udf';
+  const hasFiles = (event: DragEvent<HTMLDivElement>) =>
+    Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  const onFormDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    if (locked || !hasFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current += 1;
+    setDropActive(true);
+  };
+  const onFormDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (locked || !hasFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+  const onFormDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (locked || !hasFiles(event)) return;
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDropActive(false);
+  };
+  const onFormDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (locked || !hasFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDropActive(false);
+    const dropped = Array.from(event.dataTransfer?.files ?? []);
+    const accepted = dropped.filter((file) =>
+      file.name.toLowerCase().endsWith(sourceExt),
+    );
+    if (accepted.length === 0) {
+      setMessage(`Yalnız ${sourceExt} dosyası bırakılabilir.`);
+      return;
+    }
+    setFiles((current) => [...current, ...accepted]);
+    setMessage(
+      dropped.length > accepted.length
+        ? `${accepted.length} dosya eklendi; yalnız ${sourceExt} kabul edilir.`
+        : null,
+    );
+  };
+
   return (
     <>
       <div className="udf-editor-root">
         <h1 className="page-title">Belge Dönüştürücü</h1>
         <p className="page-subtitle">{subtitle}</p>
 
-        <div className="convert-form" aria-busy={locked}>
+        <div
+          className={dropActive ? 'convert-form is-drop-target' : 'convert-form'}
+          aria-busy={locked}
+          onDragEnter={onFormDragEnter}
+          onDragOver={onFormDragOver}
+          onDragLeave={onFormDragLeave}
+          onDrop={onFormDrop}
+        >
+          {dropActive && (
+            <div className="convert-drop-overlay" role="status" aria-live="polite">
+              <strong>Dosyaları buraya bırakın</strong>
+              <span className="udf-field-hint">Yalnız {sourceExt} kabul edilir</span>
+            </div>
+          )}
           <label className="udf-field">
             <span className="udf-field-label">Kaynak</span>
             <select

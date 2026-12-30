@@ -385,7 +385,44 @@ a.ad-slot:hover {
   min-height: 38px;
 }
 
-.convert-form { display: flex; flex-direction: column; gap: 12px; }
+/* Sürükle-bırak: editöre .udf bırakılınca (SPEC §9.87; yeni udf-editor sürümüne kadar). */
+.uyap-editor { position: relative; }
+.uyap-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  color: var(--brand-strong);
+  background: color-mix(in srgb, var(--brand-soft) 92%, transparent);
+  border: 2px dashed var(--brand);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.uyap-editor.is-drop-target { border-color: var(--brand); }
+
+.convert-form { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.convert-form.is-drop-target { outline: 2px dashed var(--brand); outline-offset: 6px; border-radius: 10px; }
+.convert-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 2px dashed var(--brand);
+  pointer-events: none;
+}
 .convert-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .udf-checkbox {
   display: flex;
