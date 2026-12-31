@@ -84,6 +84,8 @@ function stateToOverlay(state: PublicJobState): ConversionOverlayState {
 export function useJobConversion() {
   const [overlay, setOverlay] = useState<ConversionOverlayState | null>(null);
   const overlayRef = useRef<ConversionOverlayState | null>(null);
+  /** `cancel()` iş kimliğini state efektini beklemeden okur (tıklama erken gelebilir). */
+  const jobIdRef = useRef<string | null>(null);
   const stopWatcherRef = useRef<(() => void) | null>(null);
   const leaveCancelJobRef = useRef<string | null>(null);
   const leaveRequestedRef = useRef(false);
@@ -145,6 +147,7 @@ export function useJobConversion() {
       const total = body.items?.length ?? 1;
       leaveRequestedRef.current = false;
       leaveCancelJobRef.current = null;
+      jobIdRef.current = null;
       setOverlay({
         stage: 'queued',
         progress: { done: 0, total, currentName: null },
@@ -157,6 +160,7 @@ export function useJobConversion() {
       try {
         jobId = await createJob(body);
         const currentJobId = jobId;
+        jobIdRef.current = currentJobId;
         if (leaveRequestedRef.current) {
           leaveCancelJobRef.current = currentJobId;
           cancelJobOnLeave(currentJobId);
@@ -229,6 +233,7 @@ export function useJobConversion() {
     ): Promise<ConversionResult> => {
       leaveRequestedRef.current = false;
       leaveCancelJobRef.current = null;
+      jobIdRef.current = null;
       setOverlay({
         stage: 'running',
         ocr,
@@ -295,7 +300,7 @@ export function useJobConversion() {
   );
 
   const cancel = useCallback(async () => {
-    const jobId = overlayRef.current?.jobId;
+    const jobId = jobIdRef.current;
     if (!jobId) return;
     try {
       const state = await cancelJob(jobId);
@@ -317,6 +322,7 @@ export function useJobConversion() {
     ) {
       return;
     }
+    jobIdRef.current = null;
     setOverlay(null);
   }, []);
 

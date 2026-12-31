@@ -315,6 +315,33 @@ test('editör DOCX indirme kuyruğu bekler ve iptal edilebilir', async ({
   expect(blockerState.status).toBe('done');
 });
 
+test('editör DOCX indirme tamamlanınca Tamamlandı ve Kapat gösterir', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Yeni Belge' }).click();
+  const editor = page.locator('.uyap-editor-content');
+  await expect(editor).toBeVisible();
+  await editor.click();
+  await page.keyboard.type('Tamamlanan DOCX');
+  const docxButton = page.getByRole('button', { name: /DOCX indir/ });
+  await expect(docxButton).toBeVisible();
+
+  const downloadPromise = page.waitForEvent('download');
+  await docxButton.click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('Belge.docx');
+  await expect(
+    dialog.getByRole('heading', { name: 'Tamamlandı' }),
+  ).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Kapat' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Kapat' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('PDF→UDF: Web Worker yoksa ana-thread fallback aynı sonucu verir', async ({
   page,
 }) => {

@@ -105,7 +105,7 @@ export function ConvertProgressOverlay({
         )}
         {message && <p className="convert-overlay-message">{message}</p>}
         <div className="convert-overlay-actions">
-          {state.stage === 'queued' && onCancel && (
+          {state.stage === 'queued' && state.jobId && onCancel && (
             <button
               type="button"
               className="udf-btn"
