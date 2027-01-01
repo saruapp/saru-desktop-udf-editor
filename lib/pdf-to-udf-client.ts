@@ -18,6 +18,9 @@ function createConverterWorker(): Worker | null {
   }
 }
 
+/** Yalnızca worker/PDF.js kurulum hatası: ana-thread fallback'e düşebilir. */
+class WorkerSetupError extends Error {}
+
 function convertWithWorker(
   worker: Worker,
   files: File[],
@@ -25,14 +28,27 @@ function convertWithWorker(
   onProgress: (progress: BrowserProgress) => void,
 ): Promise<ConversionResult> {
   return new Promise((resolve, reject) => {
+    let ready = false;
+    const fail = (error: Error) => {
+      worker.terminate();
+      reject(error);
+    };
     worker.onmessage = (event: MessageEvent<WorkerConvertResponse>) => {
       const message = event.data;
+      if (message.type === 'ready') {
+        ready = true;
+        return;
+      }
       if (message.type === 'progress') {
         onProgress({
           done: message.done,
           total: message.total,
           currentName: message.currentName,
         });
+        return;
+      }
+      if (message.type === 'setup-error') {
+        fail(new WorkerSetupError(message.message));
         return;
       }
       worker.terminate();
@@ -43,11 +59,16 @@ function convertWithWorker(
         });
         return;
       }
+      // Gerçek belge hatası: fallback yok, tekrar dönüştürme başlatılmaz.
       reject(new Error(message.message));
     };
     worker.onerror = () => {
-      worker.terminate();
-      reject(new Error('PDF dönüştürücü çalıştırılamadı.'));
+      // Worker başladıktan (ready) sonraki çalışma zamanı hataları kurulum hatası değildir.
+      fail(
+        ready
+          ? new Error('PDF dönüştürücü çalışırken hata oluştu.')
+          : new WorkerSetupError('PDF dönüştürücü başlatılamadı.'),
+      );
     };
     void Promise.all(
       files.map(async (file) => ({
@@ -139,8 +160,10 @@ async function convertOnMainThread(
 /**
  * PDF → UDF (tarayıcıda).
  *
- * Öncelik Web Worker'dır (ana thread bloklanmaz); `Worker` yoksa veya
- * oluşturulamazsa ana-thread fallback aynı sonucu verir.
+ * Öncelik Web Worker'dır (ana thread bloklanmaz). Yalnızca `Worker` yoksa,
+ * oluşturulamazsa veya PDF.js kurulumu (`setup-error` / `ready` öncesi hata)
+ * başarısızsa ana-thread fallback aynı sonucu verir; gerçek belge hatalarında
+ * dönüşüm tekrarlanmaz.
  */
 export async function convertPdfsInBrowser(
   files: File[],
@@ -154,7 +177,12 @@ export async function convertPdfsInBrowser(
   }
   const worker = createConverterWorker();
   if (worker) {
-    return convertWithWorker(worker, files, ocr, onProgress);
+    try {
+      return await convertWithWorker(worker, files, ocr, onProgress);
+    } catch (error) {
+      // Yalnızca doğrulanmış başlatma/kurulum hatasında ana-thread'e düş.
+      if (!(error instanceof WorkerSetupError)) throw error;
+    }
   }
   return convertOnMainThread(files, ocr, onProgress);
 }

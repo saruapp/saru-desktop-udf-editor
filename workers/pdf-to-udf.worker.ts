@@ -24,14 +24,58 @@ import type {
 
 // pdfjs `window.location` bekler (worker içinde `window` yoktur); aynı-origin
 // kontrolü + CDN wrapper'ı için worker global'ini `window` olarak da sun.
-const workerGlobal = self as unknown as { window?: unknown };
+const workerGlobal = self as unknown as {
+  window?: unknown;
+  document?: {
+    createElement: (tag: string) => Record<string, unknown>;
+    head?: { append: (node: Record<string, unknown>) => void };
+    documentElement?: { append: (node: Record<string, unknown>) => void };
+  };
+};
 if (typeof workerGlobal.window === 'undefined') {
   workerGlobal.window = self;
+}
+// pdfjs aynı-origin olmayan `workerSrc` ile iç içe Worker açamayınca "fake
+// worker" yoluna geçer ve `pdf.worker.min.js`'i `document.createElement('script')`
+// + `document.head.append` ile yükler. Worker'da DOM yoktur; yükleme adımını
+// `importScripts`e köprüleyen asgari kukla, pdfjs'in `pdfjsWorker` global'ini
+// bu thread'de kurmasını sağlar.
+if (typeof workerGlobal.document === 'undefined') {
+  const head = {
+    append(script: Record<string, unknown>) {
+      try {
+        if (typeof importScripts !== 'function') {
+          throw new Error('importScripts kullanılamıyor');
+        }
+        importScripts(String(script.src));
+        const onload = script.onload;
+        if (typeof onload === 'function') (onload as (event: unknown) => void)({ type: 'load' });
+      } catch {
+        const onerror = script.onerror;
+        if (typeof onerror === 'function') (onerror as () => void)();
+      }
+    },
+  };
+  workerGlobal.document = {
+    createElement: () => ({}),
+    head,
+    documentElement: head,
+  };
 }
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerSrc(pdfjsLib.version);
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
+
+/** PDF.js alt worker'ının kurulabildiğini belge işlemeden önce doğrular. */
+async function ensurePdfWorker(): Promise<void> {
+  const probe = new pdfjsLib.PDFWorker();
+  try {
+    await probe.promise;
+  } finally {
+    probe.destroy();
+  }
+}
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -123,9 +167,25 @@ function post(message: WorkerConvertResponse, transfer?: Transferable[]): void {
   scope.postMessage(message, transfer ?? []);
 }
 
+let pdfWorkerReady = false;
+
 scope.onmessage = async (event: MessageEvent<WorkerConvertRequest>) => {
   const request = event.data;
   if (!request || request.type !== 'convert') return;
+  if (!pdfWorkerReady) {
+    try {
+      await ensurePdfWorker();
+      pdfWorkerReady = true;
+      post({ type: 'ready' });
+    } catch (error) {
+      post({
+        type: 'setup-error',
+        message:
+          error instanceof Error ? error.message : 'PDF okuyucu başlatılamadı.',
+      });
+      return;
+    }
+  }
   const total = request.files.length;
   try {
     const single = total === 1;
